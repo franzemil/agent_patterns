@@ -9,6 +9,7 @@ uv run basic-run       # Simple agent (reads txt files, LLM → JSON)
 uv run reflection-run  # Adds reflection pattern
 uv run feedback-run    # Adds evaluation + reflection
 uv run tools-run       # Uses HTTP tools (calendar, timetracker, git)
+uv run planning-run    # Dynamic planner - generates and executes plan from tools
 ```
 
 ## Run Services

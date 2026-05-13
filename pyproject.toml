@@ -1,0 +1,16 @@
+[project]
+name = "agents"
+version = "0.1.0"
+description = "LangGraph agent with Ollama and HTTP tools"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "langgraph",
+    "langchain-core",
+    "langchain-community",
+    "langchain-openai",
+    "httpx",
+    "fastapi",
+    "uvicorn",
+    "python-dotenv",
+]

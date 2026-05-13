@@ -1,0 +1,6 @@
+Recent commits on this project:
+- baf9728 (2025-05-12 08:45:23) Add ruff linter and formatter - Integrated ruff for Python code linting and formatting, configured with pyproject.toml settings
+- 8f3a2c1 (2025-05-11 16:30:11) Fix timezone bug in calendar service - Resolved issue where timezone offset was not being applied correctly in appointment time calculations
+- 9e5d3b2 (2025-05-11 14:22:45) Implement 8-hour limit validation - Added business logic to prevent exceeding 8 hours per day in time tracker
+- c7f8e9d (2025-05-10 11:15:33) Refactor database layer - Extracted database operations into separate module for better separation of concerns
+- a2d9b5f (2025-05-09 09:00:00) Initial Commit - Project setup with basic structure, mock services for calendar and time tracker

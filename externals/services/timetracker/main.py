@@ -34,12 +34,6 @@ def create_task(task: TaskCreate):
     existing_hours = database.get_total_hours_by_date(task.date)
     new_total = existing_hours + task.hours
 
-    if new_total > 8.0:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Cannot register task. Adding {task.hours}h would exceed 8h limit. Current: {existing_hours}h, Requested: {task.hours}h"
-        )
-
     created_task = database.create_task(task)
     return TaskCreateResponse(
         task=created_task,

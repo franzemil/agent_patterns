@@ -16,11 +16,13 @@ class AgentState(TypedDict):
     validation_errors: str
     reflection: str
     final_output: str
+    reflected: bool
 
 
 def get_categories(state: AgentState) -> AgentState:
     result = get_tracker_categories.invoke({})
     state["categories"] = str(result)
+    state["reflected"] = False
     return state
 
 
@@ -40,20 +42,20 @@ def generate(state: AgentState) -> AgentState:
     llm = ChatOpenAI(
         model="qwen3-coder:latest",
         base_url="http://localhost:11434/v1",
-        api_key=lambda:"ollama",
+        api_key=lambda: "ollama",
         temperature=0.3,
     )
 
     prompt = f"""Based on the following information, create JSON objects for time tracking entries.
 
 Calendar events:
-{state['calendar_data']}
+{state["calendar_data"]}
 
 Git commits:
-{state['git_data']}
+{state["git_data"]}
 
 Available categories:
-{state['categories']}
+{state["categories"]}
 
 Rules:
 - Total hours must EXACTLY equal 8 hours
@@ -69,8 +71,9 @@ Output ONLY valid JSON array (no markdown, no explanation)."""
 
 def evaluate(state: AgentState) -> AgentState:
     state["reflection"] = ""
+    output = state.get("final_output", state.get("json_output", ""))
     try:
-        data = json.loads(state["json_output"])
+        data = json.loads(output)
         total_hours = sum(entry.get("hours", 0) for entry in data)
 
         if abs(total_hours - 8.0) < 0.01:
@@ -90,8 +93,12 @@ def evaluate(state: AgentState) -> AgentState:
 
 
 def should_fix(state: AgentState) -> str:
-    if state.get("validation_errors"):
+    has_error = bool(state.get("validation_errors"))
+    is_reflected = state.get("reflected", False)
+    if has_error:
         return "fix"
+    if is_reflected:
+        return "save"
     return "reflect"
 
 
@@ -106,12 +113,12 @@ def fix(state: AgentState) -> AgentState:
     prompt = f"""Fix the time tracking JSON to make hours sum exactly to 8.
 
 Current JSON:
-{state['json_output']}
+{state["json_output"]}
 
-Error: {state['validation_errors']}
+Error: {state["validation_errors"]}
 
 Available categories:
-{state['categories']}
+{state["categories"]}
 
 Rules:
 - Total hours MUST equal exactly 8 hours
@@ -127,17 +134,17 @@ def reflect(state: AgentState) -> AgentState:
     llm = ChatOpenAI(
         model="qwen3-coder:latest",
         base_url="http://localhost:11434/v1",
-        api_key=lambda: "ollama",
+        api_key="ollama",
         temperature=0.3,
     )
 
     prompt = f"""Review this time tracking JSON and provide feedback.
 
 JSON:
-{state['json_output']}
+{state["json_output"]}
 
 Available categories:
-{state['categories']}
+{state["categories"]}
 
 Check:
 1. Categories correctly assigned?
@@ -148,7 +155,8 @@ Check:
 Output ONLY critique as text."""
 
     response = llm.invoke(prompt)
-    state["reflection"] = str(response.content)
+    state["reflection"] = response.content
+    state["reflected"] = True
     return state
 
 
@@ -156,20 +164,20 @@ def improve(state: AgentState) -> AgentState:
     llm = ChatOpenAI(
         model="qwen3-coder:latest",
         base_url="http://localhost:11434/v1",
-        api_key=lambda: "ollama",
+        api_key="ollama",
         temperature=0.3,
     )
 
     prompt = f"""Improve the time tracking JSON based on feedback.
 
 Original:
-{state['json_output']}
+{state["json_output"]}
 
 Feedback:
-{state['reflection']}
+{state["reflection"]}
 
 Available categories:
-{state['categories']}
+{state["categories"]}
 
 Rules:
 - Total hours MUST equal exactly 8 hours
@@ -178,7 +186,38 @@ Rules:
 Output ONLY valid JSON array."""
 
     response = llm.invoke(prompt)
-    state["final_output"] = str(response.content)
+    state["final_output"] = response.content
+    return state
+
+
+def save_entries(state: AgentState) -> AgentState:
+    from tools import save_time_tracker
+
+    output = state.get("final_output", state.get("json_output", ""))
+    entries = json.loads(output)
+    results = []
+    errors = []
+
+    for entry in entries:
+        try:
+            result = save_time_tracker.invoke(
+                {
+                    "category_id": entry["category_id"],
+                    "activity_name": entry["activity_name"],
+                    "hours": entry["hours"],
+                    "date": entry["date"],
+                }
+            )
+            results.append(f"OK: {entry['activity_name']} ({entry['hours']}h)")
+        except Exception as e:
+            errors.append(
+                f"FAILED: {entry['activity_name']} ({entry['hours']}h) - {str(e)}"
+            )
+            break
+
+    state["saved_results"] = "\n".join(results) + (
+        "\n" + "\n".join(errors) if errors else ""
+    )
     return state
 
 
@@ -193,6 +232,7 @@ def workflow():
     graph.add_node("fix", fix)
     graph.add_node("reflect", reflect)
     graph.add_node("improve", improve)
+    graph.add_node("save_entries", save_entries)
 
     graph.set_entry_point("get_categories")
     graph.add_edge("get_categories", "get_calendar")
@@ -206,12 +246,14 @@ def workflow():
         {
             "fix": "fix",
             "reflect": "reflect",
+            "save": "save_entries",
         },
     )
 
     graph.add_edge("fix", "evaluate")
     graph.add_edge("reflect", "improve")
-    graph.add_edge("improve", END)
+    graph.add_edge("improve", "evaluate")
+    graph.add_edge("save_entries", END)
 
     return graph.compile()
 
@@ -261,6 +303,12 @@ def main():
             print(f"\nTotal hours: {total}")
         except (json.JSONDecodeError, TypeError):
             pass
+
+    if result.get("saved_results"):
+        print("\n" + "=" * 50)
+        print("SAVED TO TIME TRACKER")
+        print("=" * 50)
+        print(result["saved_results"])
 
     print("=" * 50 + "\n")
 

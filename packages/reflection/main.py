@@ -4,6 +4,8 @@ from typing import TypedDict, cast
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, END
 
+from ..constants import MODEL_NAME, MODEL_BASE_URL, MODEL_API_KEY, MODEL_TEMPERATURE
+
 
 class AgentState(TypedDict):
     calendar_data: str
@@ -48,10 +50,10 @@ Output ONLY valid JSON array (no markdown, no explanation). Example format:
 [{{"category_id": 1, "activity_name": "...", "hours": 2.0, "date": "2025-05-12"}}, ...]"""
 
     llm = ChatOpenAI(
-        model="qwen3:8b",
-        base_url="http://localhost:11434/v1",
-        api_key=lambda: "ollama",
-        temperature=0.3,
+        model=MODEL_NAME,
+        base_url=MODEL_BASE_URL,
+        api_key=lambda: MODEL_API_KEY,
+        temperature=MODEL_TEMPERATURE,
     )
 
     response = llm.invoke(prompt)
@@ -77,10 +79,10 @@ Check for:
 Output ONLY your critique as text, no JSON needed."""
 
     llm = ChatOpenAI(
-        model="qwen3:8b",
-        base_url="http://localhost:11434/v1",
-        api_key=lambda: "ollama",
-        temperature=0.3,
+        model=MODEL_NAME,
+        base_url=MODEL_BASE_URL,
+        api_key=lambda: MODEL_API_KEY,
+        temperature=MODEL_TEMPERATURE,
     )
 
     response = llm.invoke(prompt)
@@ -116,10 +118,10 @@ Rules:
 Output ONLY valid JSON array (no markdown, no explanation)."""
 
     llm = ChatOpenAI(
-        model="qwen3:8b",
-        base_url="http://localhost:11434/v1",
-        api_key=lambda: "ollama",
-        temperature=0.3,
+        model=MODEL_NAME,
+        base_url=MODEL_BASE_URL,
+        api_key=lambda: MODEL_API_KEY,
+        temperature=MODEL_TEMPERATURE,
     )
 
     response = llm.invoke(prompt)

@@ -4,17 +4,13 @@ from typing import TypedDict, cast
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, END
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent.parent / "tools"))
-
-from tools import (
+from ..shared_tools import (
     get_calendar_events,
     get_tracker_categories,
     git_log,
     save_time_tracker,
 )
+from ..constants import MODEL_NAME, MODEL_BASE_URL, MODEL_API_KEY, MODEL_TEMPERATURE
 
 
 class AgentState(TypedDict):
@@ -60,10 +56,10 @@ def get_available_tools() -> str:
 
 def create_llm():
     return ChatOpenAI(
-        model="qwen3-coder:latest",
-        base_url="http://localhost:11434/v1",
-        api_key=lambda: "ollama",
-        temperature=0.3,
+        model=MODEL_NAME,
+        base_url=MODEL_BASE_URL,
+        api_key=lambda: MODEL_API_KEY,
+        temperature=MODEL_TEMPERATURE,
     )
 
 

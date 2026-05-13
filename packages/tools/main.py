@@ -4,7 +4,8 @@ from typing import TypedDict, cast
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, END
 
-from tools import get_calendar_events, get_tracker_categories, git_log
+from ..shared_tools import get_calendar_events, get_tracker_categories, git_log
+from ..constants import MODEL_NAME, MODEL_BASE_URL, MODEL_API_KEY, MODEL_TEMPERATURE
 
 
 class AgentState(TypedDict):
@@ -40,10 +41,10 @@ def get_git(state: AgentState) -> AgentState:
 
 def generate(state: AgentState) -> AgentState:
     llm = ChatOpenAI(
-        model="qwen3-coder:latest",
-        base_url="http://localhost:11434/v1",
-        api_key=lambda: "ollama",
-        temperature=0.3,
+        model=MODEL_NAME,
+        base_url=MODEL_BASE_URL,
+        api_key=lambda: MODEL_API_KEY,
+        temperature=MODEL_TEMPERATURE,
     )
 
     prompt = f"""Based on the following information, create JSON objects for time tracking entries.
@@ -104,10 +105,10 @@ def should_fix(state: AgentState) -> str:
 
 def fix(state: AgentState) -> AgentState:
     llm = ChatOpenAI(
-        model="qwen3-coder:latest",
-        base_url="http://localhost:11434/v1",
-        api_key=lambda: "ollama",
-        temperature=0.3,
+        model=MODEL_NAME,
+        base_url=MODEL_BASE_URL,
+        api_key=lambda: MODEL_API_KEY,
+        temperature=MODEL_TEMPERATURE,
     )
 
     prompt = f"""Fix the time tracking JSON to make hours sum exactly to 8.
@@ -191,7 +192,7 @@ Output ONLY valid JSON array."""
 
 
 def save_entries(state: AgentState) -> AgentState:
-    from tools import save_time_tracker
+    from ..shared_tools import save_time_tracker
 
     output = state.get("final_output", state.get("json_output", ""))
     entries = json.loads(output)

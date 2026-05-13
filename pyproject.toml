@@ -20,6 +20,7 @@ dependencies = [
 basic-run = "packages.basic.main:main"
 reflection-run = "packages.reflection.main:main"
 feedback-run = "packages.feedback.main:main"
+tools-run = "packages.tools.main:main"
 
 [tool.uv]
 package = true

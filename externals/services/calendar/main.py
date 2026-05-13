@@ -1,6 +1,5 @@
 from fastapi import FastAPI, Query
-from typing import Optional
-from .models import AppointmentListResponse, Appointment
+from .models import AppointmentListResponse
 from . import mock_data
 
 app = FastAPI(title="Google Calendar Mock API")

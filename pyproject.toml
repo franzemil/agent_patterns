@@ -18,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 basic-run = "packages.basic.main:main"
+reflection-run = "packages.reflection.main:main"
 
 [tool.uv]
 package = true
